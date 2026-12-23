@@ -435,11 +435,11 @@ export function RoteiroStage() {
     phase === "delivery" && proposal ? proposal.indicators : base.indicators;
 
   return (
-    <div className="relative min-h-[100dvh] w-full overflow-x-clip bg-[#EFECE4] text-[#1C2321]">
+    <div className="relative min-h-[100dvh] w-full overflow-x-hidden bg-[#EFECE4] text-[#1C2321]">
       <TopoBackdrop />
 
       {phase !== "intro" && (
-        <header className="z-20 sm:sticky sm:top-0 border-b border-[#C8C1B1] bg-[#FAF8F3]/95 backdrop-blur-sm">
+        <header className="z-20 border-b border-[#C8C1B1] bg-[#FAF8F3]/95 sm:sticky sm:top-0 sm:backdrop-blur-sm">
           <div className="mx-auto max-w-6xl px-3 py-2 sm:px-6 sm:py-3">
             <div className="flex items-center justify-between gap-2 pb-2 sm:pb-2.5">
               <div className="flex min-w-0 items-center gap-2 font-mono text-xs text-[#1C2321]">
