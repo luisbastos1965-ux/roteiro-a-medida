@@ -131,84 +131,83 @@ export function PlanningBoard(p: Props) {
         <div className="min-w-0 space-y-4 lg:col-span-7">
           <div className={`${box} p-4`}>
             <div className="relative">
-            <svg viewBox={`${x0} ${y0} ${w} ${h}`} className="w-full border border-[#C8C1B1] bg-[#E8ECE4]" role="group" aria-label={`Mapa de paragens: ${p.regionName}`}>
-              <path d={SPAIN} fill="#EFECE4" stroke="#B7AEA0" vectorEffect="non-scaling-stroke" />
-              {Object.entries(SHAPES).map(([id, s]) => (
-                <path key={id} d={s.d} fill={id === p.regionId ? "#D3DFD0" : "#E4E6DD"} stroke="#6D7971" vectorEffect="non-scaling-stroke" />
-              ))}
-              {RIVERS.map(([name, line]) => {
-                const r = line.split(",").map(toXY);
-                const mid = r[Math.floor(r.length / 2)];
-                return (
-                  <g key={name} className="pointer-events-none">
-                    <polyline points={r.map((q) => `${q.x},${q.y}`).join(" ")} fill="none" stroke="#5B8DB0" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-                    <text x={mid.x} y={mid.y - u} fontSize={2.3 * u} fontStyle="italic" fill="#2F5D7C">{name}</text>
-                  </g>
-                );
-              })}
-              {PEAKS.map(([name, m, at_]) => {
-                const q = toXY(at_);
-                if (pts.some((o) => Math.hypot(o.x - q.x, o.y - q.y) < 10 * u)) return null;
-                return (
-                  <g key={name} className="pointer-events-none">
-                    <path d={`M${q.x - 1.8 * u} ${q.y + u}l${1.8 * u} ${-3 * u}l${1.8 * u} ${3 * u}z`} fill="#8C4A38" />
-                    <text x={q.x} y={q.y + 3.6 * u} textAnchor="middle" fontSize={2.1 * u} fill="#6B3629">{name} {m} m</text>
-                  </g>
-                );
-              })}
-              {p.byDay.map((list, d) => (
-                <polyline key={d} points={list.map((s) => `${at(s).x},${at(s).y}`).join(" ")} fill="none" stroke={DAY[d]} strokeWidth="3" strokeDasharray="7 5" vectorEffect="non-scaling-stroke" />
-              ))}
-              {p.segments.map((s, i) => {
-                const d = dayIndex(s.id);
-                return (
-                  <g key={s.id} role="button" tabIndex={0} aria-pressed={d >= 0} aria-label={s.title} className="cursor-pointer outline-none [&:focus-visible>circle]:stroke-[#1C2321]"
-                    onClick={() => toggle(s.id)}
-                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(s.id); } }}>
-                    <title>{`${s.title} · ${s.altitudeMeters} m`}</title>
-                    <circle cx={pts[i].x} cy={pts[i].y} r={2.9 * u} fill={d >= 0 ? DAY[d] : "#FAF8F3"} stroke={d >= 0 ? "#FAF8F3" : BAND[s.elevationBand]} strokeWidth={0.7 * u} />
-                    <text x={pts[i].x} y={pts[i].y + u} textAnchor="middle" fontSize={3 * u} fontWeight="700" fill={d >= 0 ? "#FAF8F3" : "#1C2321"}>{letter(i)}</text>
-                    {far[i] && (
-                      <text x={pts[i].x} y={pts[i].y + 5.6 * u} textAnchor={far[i] ? (pts[i].x > x0 + w / 2 ? "end" : "start") : "middle"} fontSize={2.3 * u} fontWeight="600" fill="#1C2321" stroke="#FAF8F3" strokeWidth={0.7 * u} paintOrder="stroke">{s.title.split(",")[0]}{far[i] && " (fora do mapa)"}</text>
-                    )}
-                  </g>
-                );
-              })}
-              <g className="pointer-events-none">
-                <line
-                  x1={x0 + 4 * u}
-                  y1={y0 + h - 4 * u}
-                  x2={x0 + 4 * u + Math.min(28 * u, km / 2.22)}
-                  y2={y0 + h - 4 * u}
-                  stroke="#1C2321"
-                  strokeWidth="2"
-                  vectorEffect="non-scaling-stroke"
-                />
-                <text
-                  x={x0 + 4 * u}
-                  y={y0 + h - 6.5 * u}
-                  fontSize={2.6 * u}
-                  fill="#1C2321"
-                >
-                  {km} km
-                </text>
-              </g>
-            </svg>
-              <style>{`@keyframes note-fade { 0%, 75% { opacity: 1 } 100% { opacity: 0 } }`}</style>
-              <p role="status" className="pointer-events-none absolute left-2 top-2 max-w-[80%]">
+              <svg
+                viewBox={`${x0} ${y0} ${w} ${h}`}
+                className="w-full border border-[#C8C1B1] bg-[#E8ECE4]"
+                role="group"
+                aria-label={`Mapa de paragens: ${p.regionName}`}
+              >
+                <path d={SPAIN} fill="#EFECE4" stroke="#B7AEA0" vectorEffect="non-scaling-stroke" />
+                {Object.entries(SHAPES).map(([id, s]) => (
+                  <path key={id} d={s.d} fill={id === p.regionId ? "#D3DFD0" : "#E4E6DD"} stroke="#6D7971" vectorEffect="non-scaling-stroke" />
+                ))}
+                {RIVERS.map(([name, line]) => {
+                  const r = line.split(",").map(toXY);
+                  const mid = r[Math.floor(r.length / 2)];
+                  return (
+                    <g key={name} className="pointer-events-none">
+                      <polyline points={r.map((q) => `${q.x},${q.y}`).join(" ")} fill="none" stroke="#5B8DB0" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                      <text x={mid.x} y={mid.y - u} fontSize={2.3 * u} fontStyle="italic" fill="#2F5D7C">{name}</text>
+                    </g>
+                  );
+                })}
+                {PEAKS.map(([name, m, at_]) => {
+                  const q = toXY(at_);
+                  if (pts.some((o) => Math.hypot(o.x - q.x, o.y - q.y) < 10 * u)) return null;
+                  return (
+                    <g key={name} className="pointer-events-none">
+                      <path d={`M${q.x - 1.8 * u} ${q.y + u}l${1.8 * u} ${-3 * u}l${1.8 * u} ${3 * u}z`} fill="#8C4A38" />
+                      <text x={q.x} y={q.y + 3.6 * u} textAnchor="middle" fontSize={2.1 * u} fill="#6B3629">{name} {m} m</text>
+                    </g>
+                  );
+                })}
+                {p.byDay.map((list, d) => (
+                  <polyline key={d} points={list.map((s) => `${at(s).x},${at(s).y}`).join(" ")} fill="none" stroke={DAY[d]} strokeWidth="3" strokeDasharray="7 5" vectorEffect="non-scaling-stroke" />
+                ))}
+                {p.segments.map((s, i) => {
+                  const d = dayIndex(s.id);
+                  return (
+                    <g
+                      key={s.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={d >= 0}
+                      aria-label={s.title}
+                      style={{ WebkitTapHighlightColor: "transparent" }}
+                      className="cursor-pointer outline-none [&:focus-visible>circle]:stroke-[#1C2321]"
+                      onClick={() => toggle(s.id)}
+                      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(s.id); } }}
+                    >
+                      <title>{`${s.title} · ${s.altitudeMeters} m`}</title>
+                      <circle cx={pts[i].x} cy={pts[i].y} r={2.9 * u} fill={d >= 0 ? DAY[d] : "#FAF8F3"} stroke={d >= 0 ? "#FAF8F3" : BAND[s.elevationBand]} strokeWidth={0.7 * u} />
+                      <text x={pts[i].x} y={pts[i].y + u} textAnchor="middle" fontSize={3 * u} fontWeight="700" fill={d >= 0 ? "#FAF8F3" : "#1C2321"}>{letter(i)}</text>
+                      {far[i] && (
+                        <text x={pts[i].x} y={pts[i].y + 5.6 * u} textAnchor={far[i] ? (pts[i].x > x0 + w / 2 ? "end" : "start") : "middle"} fontSize={2.3 * u} fontWeight="600" fill="#1C2321" stroke="#FAF8F3" strokeWidth={0.7 * u} paintOrder="stroke">{s.title.split(",")[0]}{far[i] && " (fora do mapa)"}</text>
+                      )}
+                    </g>
+                  );
+                })}
+              </svg>
+              <p role="status" className="pointer-events-none absolute left-2 top-2 max-w-[85%]">
                 {noted && (
-                  <span key={note.n} className="block animate-[note-fade_2.8s_ease-out_forwards] border border-[#1C2321] bg-[#FAF8F3] px-3 py-1.5 text-xs font-bold shadow-sm">
+                  <span
+                    key={note.n}
+                    className="inline-block border border-[#1C2321] bg-[#FAF8F3] px-3 py-1.5 text-xs font-bold text-[#1C2321] shadow-sm"
+                  >
                     {letter(p.segments.indexOf(noted))} · {noted.title} · {noted.altitudeMeters} m
                   </span>
                 )}
               </p>
             </div>
-            <div className="mt-3 flex flex-wrap gap-4 text-xs text-[#4B534E]">
-              {Object.entries(BAND).map(([name, color]) => (
-                <span key={name} className="inline-flex items-center gap-1.5 capitalize">
-                  <span className="h-3 w-3 rounded-full border-2" style={{ borderColor: color }} />{name}
-                </span>
-              ))}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-4 text-xs text-[#4B534E]">
+              <div className="flex flex-wrap gap-4">
+                {Object.entries(BAND).map(([name, color]) => (
+                  <span key={name} className="inline-flex items-center gap-1.5 capitalize">
+                    <span className="h-3 w-3 rounded-full border-2" style={{ borderColor: color }} />{name}
+                  </span>
+                ))}
+              </div>
+              <span className="font-mono text-[11px] text-[#1C2321]">Escala: {km} km</span>
             </div>
           </div>
 
