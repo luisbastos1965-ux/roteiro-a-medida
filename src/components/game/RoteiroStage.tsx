@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
-  Check,
   ChevronRight,
   Clock,
   Coins,
@@ -24,11 +23,15 @@ import {
   PortugalInteractiveMap,
   type PaxOption,
 } from "./PortugalInteractiveMap";
+import { routeKm } from "@/data/geo";
+import { DeliveryExtras, MissionCode, missionCode } from "./Extras";
+import { PlanningBoard } from "./PlanningBoard";
 import { REGION_CLIENTS as CLIENTS, REGION_DATA } from "@/data/regioes";
 import {
   GROUP_RULES,
   REGION_RULES,
   getChallengeWarnings,
+  fixedBudget,
 } from "@/data/regras";
 import {
   buildProposal,
@@ -127,177 +130,8 @@ function TopoBackdrop() {
   );
 }
 
-function ElevationProfile({ segments }: { segments: RouteSegment[] }) {
-  if (segments.length === 0) {
-    return (
-      <div className="flex h-28 items-center justify-center border border-dashed border-[#B7AEA0] bg-[#F7F5EF] px-4 text-center font-mono text-xs text-[#5E645F]">
-        Seleciona pelo menos 1 segmento para traçar o perfil altimétrico.
-      </div>
-    );
-  }
-
-  const maxAlt = 2100;
-  const width = 400;
-  const height = 96;
-  const step = segments.length > 1 ? width / (segments.length - 1) : width;
-
-  const points = segments
-    .map((s, i) => {
-      const x = segments.length === 1 ? width / 2 : i * step;
-      const y = height - (s.altitudeMeters / maxAlt) * (height - 16) - 8;
-      return `${x},${y}`;
-    })
-    .join(" ");
-
-  const areaPoints =
-    segments.length === 1
-      ? `${width / 2 - 30},${height} ${width / 2},${
-          height - (segments[0].altitudeMeters / maxAlt) * (height - 16) - 8
-        } ${width / 2 + 30},${height}`
-      : `0,${height} ${points} ${width},${height}`;
-
-  return (
-    <div className="border border-[#C8C1B1] bg-[#FAF8F3] p-4">
-      <div className="mb-2 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.18em] text-[#5E645F]">
-        <span>Corte altimétrico</span>
-        <span>Escala 0–2100 m</span>
-      </div>
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        className="h-24 w-full overflow-visible"
-        aria-label="Perfil altimétrico do roteiro selecionado"
-      >
-        <line
-          x1="0"
-          y1="24"
-          x2={width}
-          y2="24"
-          stroke="#D6D0C2"
-          strokeDasharray="3 3"
-        />
-        <line
-          x1="0"
-          y1="56"
-          x2={width}
-          y2="56"
-          stroke="#D6D0C2"
-          strokeDasharray="3 3"
-        />
-        <polygon points={areaPoints} fill="rgba(30, 86, 49, 0.14)" />
-        {segments.length > 1 && (
-          <polyline
-            points={points}
-            fill="none"
-            stroke="#1E5631"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        )}
-        {segments.map((s, i) => {
-          const x = segments.length === 1 ? width / 2 : i * step;
-          const y = height - (s.altitudeMeters / maxAlt) * (height - 16) - 8;
-          return (
-            <g key={s.id}>
-              <circle cx={x} cy={y} r="4.5" fill="#1C2321" />
-              <text
-                x={x}
-                y={Math.max(10, y - 9)}
-                textAnchor="middle"
-                className="fill-[#1C2321] font-mono text-[10px] font-bold"
-              >
-                {s.altitudeMeters}m
-              </text>
-            </g>
-          );
-        })}
-      </svg>
-    </div>
-  );
-}
-
-function HypsometricMap({
-  regionName,
-  segments,
-  selectedIds,
-  onToggle,
-}: {
-  regionName: string;
-  segments: RouteSegment[];
-  selectedIds: string[];
-  onToggle: (id: string) => void;
-}) {
-  return (
-    <div className="relative overflow-hidden border border-[#C8C1B1] bg-[#E5E8DF] p-3.5">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-[#3A433D]">
-        <span>Carta hipsométrica · {regionName}</span>
-        <div className="flex items-center gap-3 normal-case tracking-normal">
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 bg-[#B8D0BE] ring-1 ring-[#4E7A5D]" />
-            Vale
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 bg-[#DFC79C] ring-1 ring-[#9A7437]" />
-            Encosta
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 bg-[#CFA494] ring-1 ring-[#8C4A38]" />
-            Planalto
-          </span>
-        </div>
-      </div>
-
-      <svg
-        viewBox="0 0 100 80"
-        className="h-56 w-full border border-[#B7AEA0] bg-[#D5DFD5] sm:h-64"
-        aria-label="Mapa esquemático com faixas altimétricas da região"
-      >
-        <ellipse cx="48" cy="42" rx="42" ry="30" fill="#B8D0BE" />
-        <ellipse cx="48" cy="42" rx="28" ry="20" fill="#DFC79C" />
-        <ellipse cx="48" cy="40" rx="15" ry="11" fill="#CFA494" />
-
-        {segments.map((s) => {
-          const order = selectedIds.indexOf(s.id);
-          const active = order >= 0;
-          return (
-            <g
-              key={s.id}
-              className="cursor-pointer"
-              onClick={() => onToggle(s.id)}
-            >
-              <circle
-                cx={s.mapX}
-                cy={s.mapY}
-                r={active ? 4.4 : 3}
-                fill={active ? "#1E5631" : "#1C2321"}
-                stroke="#FAF8F3"
-                strokeWidth="1.2"
-              />
-              {active && (
-                <text
-                  x={s.mapX}
-                  y={s.mapY + 1.4}
-                  textAnchor="middle"
-                  className="pointer-events-none fill-white font-mono text-[3.8px] font-bold"
-                >
-                  {order + 1}
-                </text>
-              )}
-              <text
-                x={s.mapX}
-                y={s.mapY - 4.8}
-                textAnchor="middle"
-                className="pointer-events-none fill-[#1C2321] font-mono text-[3px] font-bold"
-              >
-                {s.title.split(" ")[0]}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
-    </div>
-  );
-}
+// O motor não conhece transporte, alojamento nem as distâncias calculadas no mapa.
+const isOwnWarning = (w: string) => !/^Orçamento simulado|linha reta/i.test(w);
 
 export function RoteiroStage() {
   const [phase, setPhase] = useState<GamePhase>("intro");
@@ -324,6 +158,7 @@ export function RoteiroStage() {
   const [tourismNote, setTourismNote] = useState("");
   const [copied, setCopied] = useState(false);
 
+  const [leftOut, setLeftOut] = useState("");
   const [secondsLeft, setSecondsLeft] = useState(60);
   const [timerRunning, setTimerRunning] = useState(false);
 
@@ -357,14 +192,14 @@ export function RoteiroStage() {
     Math.min(2.2, previewPax / Math.max(1, rawClient.partySize))
   );
   const previewCap =
-    Math.round((rawClient.budgetCapEur * previewScale * dayFilter) / rawClient.days / 10) * 10;
+    Math.round((0.7 * rawClient.budgetCapEur * previewScale * dayFilter) / rawClient.days / 10) * 10 + fixedBudget(previewPax, dayFilter);
 
   const client = useMemo(
     () => ({
       ...rawClient,
       partySize: activePax,
       days: activeDays,
-      budgetCapEur: Math.round((rawClient.budgetCapEur * paxScale * activeDays) / rawClient.days / 10) * 10,
+      budgetCapEur: Math.round((0.7 * rawClient.budgetCapEur * paxScale * activeDays) / rawClient.days / 10) * 10 + fixedBudget(activePax, activeDays),
     }),
     [rawClient, activePax, paxScale, activeDays]
   );
@@ -414,7 +249,10 @@ export function RoteiroStage() {
     selectedRegion.id, activePax, client.days, selectedSegments, transport, byDay
   );
   const baseWarnings = [
-    ...getComplianceWarnings(engineClient, selectedSegments, base.subtotalEur),
+    ...getComplianceWarnings(engineClient, selectedSegments, base.subtotalEur).filter(isOwnWarning),
+    ...(base.subtotalEur + fixedCost > client.budgetCapEur
+      ? [`Orçamento ultrapassado em ${base.subtotalEur + fixedCost - client.budgetCapEur} €.`]
+      : []),
     ...challengeWarnings,
   ];
 
@@ -450,7 +288,13 @@ export function RoteiroStage() {
   const proposal = engineProposal && {
     ...engineProposal,
     estimatedTotalEur: engineProposal.estimatedTotalEur + fixedCost,
-    complianceWarnings: [...engineProposal.complianceWarnings, ...challengeWarnings],
+    complianceWarnings: [
+      ...engineProposal.complianceWarnings.filter(isOwnWarning),
+      ...(engineProposal.estimatedTotalEur + fixedCost > client.budgetCapEur
+        ? [`Orçamento ultrapassado em ${engineProposal.estimatedTotalEur + fixedCost - client.budgetCapEur} €.`]
+        : []),
+      ...challengeWarnings,
+    ],
     causeEffectChain: [
       ...engineProposal.causeEffectChain,
       {
@@ -489,11 +333,9 @@ export function RoteiroStage() {
     setTourismNote("");
     setSecondsLeft(60);
     setTimerRunning(false);
-    const randomIncident =
-      regionEvents[
-        Math.floor(Math.random() * regionEvents.length)
-      ];
-    setIncidentId(randomIncident.id);
+    setLeftOut("");
+    // o mesmo código de missão dá sempre o mesmo imprevisto
+    setIncidentId(regionEvents[(clientIndex + previewPax + dayFilter) % regionEvents.length].id);
     setPhase("planning");
   };
 
@@ -567,6 +409,7 @@ export function RoteiroStage() {
       "",
       `Justificação geográfica: ${geographyNote}`,
       `Justificação turística: ${tourismNote}`,
+      `Ficou de fora: ${leftOut}`,
       "",
       "Cadeia causa -> efeito:",
       ...proposal.causeEffectChain.map((c) => `- ${c.cause} => ${c.effect}`),
@@ -581,6 +424,13 @@ export function RoteiroStage() {
     }
   };
 
+  // Variação provocada pela última paragem escolhida.
+  const previous = calculateBaseIndicators(
+    engineClient,
+    selectedSegments.filter((x) => x.id !== selectedIds[selectedIds.length - 1])
+  ).indicators;
+  const noChoice = phase === "planning" && selectedIds.length === 0;
+
   const barIndicators =
     phase === "delivery" && proposal ? proposal.indicators : base.indicators;
 
@@ -590,46 +440,48 @@ export function RoteiroStage() {
 
       {phase !== "intro" && (
         <header className="z-20 sm:sticky sm:top-0 border-b border-[#C8C1B1] bg-[#FAF8F3]/95 backdrop-blur-sm">
-          <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5">
-              <div className="flex items-center gap-2.5 font-mono text-xs text-[#1C2321]">
-                <span className="border border-[#1C2321] bg-[#1C2321] px-2 py-0.5 text-[10px] uppercase tracking-[0.16em] text-[#FAF8F3]">
+          <div className="mx-auto max-w-6xl px-3 py-2 sm:px-6 sm:py-3">
+            <div className="flex items-center justify-between gap-2 pb-2 sm:pb-2.5">
+              <div className="flex min-w-0 items-center gap-2 font-mono text-xs text-[#1C2321]">
+                <span className="shrink-0 whitespace-nowrap border border-[#1C2321] bg-[#1C2321] px-2 py-0.5 text-[10px] uppercase tracking-[0.16em] text-[#FAF8F3]">
                   {rawClient.code}
                 </span>
-                <span className="font-semibold">
+                <span className="truncate font-semibold">
                   {client.name} · {client.partySize} pax
                 </span>
               </div>
               <button
                 type="button"
                 onClick={resetAll}
-                className="inline-flex items-center gap-1.5 border border-[#B7AEA0] bg-[#EFECE4] px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider text-[#1C2321] transition hover:border-[#1C2321]"
+                aria-label="Novo pedido"
+                className="inline-flex shrink-0 items-center gap-1.5 border border-[#B7AEA0] bg-[#EFECE4] px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider text-[#1C2321] transition hover:border-[#1C2321]"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                Novo pedido
+                <span className="hidden sm:inline">Novo pedido</span>
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="grid grid-cols-4 gap-1 sm:gap-2">
               {INDICATOR_META.map(({ key, label, icon: Icon }) => {
                 const value = barIndicators[key];
-                const low = value < 50;
+                const low = !noChoice && value < 50;
+                const delta = phase === "planning" && selectedIds.length > 1 ? value - previous[key] : 0;
                 return (
                   <div
                     key={key}
-                    className={`border px-3 py-2 ${
+                    className={`min-w-0 border px-1.5 py-1.5 sm:px-3 sm:py-2 ${
                       low
                         ? "border-[#9E3B2B] bg-[#FBECE8]"
                         : "border-[#D6D0C2] bg-[#EFECE4]/70"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-1 font-mono text-[10px] uppercase tracking-wider">
+                    <div className="flex flex-col items-center font-mono text-[9px] uppercase sm:flex-row sm:justify-between sm:gap-1 sm:text-[10px] sm:tracking-wider">
                       <span className="inline-flex items-center gap-1 text-[#4B534E]">
-                        <Icon className="h-3.5 w-3.5" />
+                        <Icon className="hidden h-3.5 w-3.5 sm:block" />
                         {label}
                       </span>
                       <span className="font-bold tabular-nums text-[#1C2321]">
-                        {value}%
+                        {noChoice ? "—" : `${value}%`}{delta !== 0 && <span className="hidden sm:inline">{` (${delta > 0 ? "+" : ""}${delta})`}</span>}
                       </span>
                     </div>
                     <div className="mt-1.5 h-1 overflow-hidden bg-[#D6D0C2]">
@@ -637,7 +489,7 @@ export function RoteiroStage() {
                         className={`h-full transition-all duration-300 ${
                           low ? "bg-[#9E3B2B]" : "bg-[#1E5631]"
                         }`}
-                        style={{ width: `${value}%` }}
+                        style={{ width: noChoice ? "0%" : `${value}%` }}
                       />
                     </div>
                   </div>
@@ -676,6 +528,16 @@ export function RoteiroStage() {
                   onDaysChange={setDayFilter}
                   onSelect={handleSelectRegion}
                   onPaxChange={setPaxFilter}
+                />
+
+                <MissionCode
+                  code={missionCode(selectedRegion.id, clientIndex, paxFilter, dayFilter)}
+                  onLoad={(m) => {
+                    setSelectedRegionId(m.regionId);
+                    setClientIndex(m.client);
+                    setPaxFilter(m.pax);
+                    setDayFilter(m.days);
+                  }}
                 />
 
                 <div className="flex flex-col gap-3 border border-[#C8C1B1] bg-[#FAF8F3] p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -816,167 +678,42 @@ export function RoteiroStage() {
         )}
 
         {phase === "planning" && (
-          <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="min-w-0 space-y-4 lg:col-span-7">
-              <HypsometricMap
-                regionName={selectedRegion.name}
-                segments={scaledSegments}
-                selectedIds={orderedIds}
-                onToggle={toggleSegment}
-              />
-              <ElevationProfile segments={selectedSegments} />
-
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                <div className="border border-[#C8C1B1] bg-[#FAF8F3] p-3 text-center">
-                  <p className="font-mono text-[10px] uppercase text-[#5E645F]">
-                    Linha reta
-                  </p>
-                  <p className="mt-0.5 font-mono text-sm font-bold tabular-nums">
-                    {base.straightKm.toFixed(1)} km
-                  </p>
-                </div>
-                <div className="border border-[#C8C1B1] bg-[#FAF8F3] p-3 text-center">
-                  <p className="font-mono text-[10px] uppercase text-[#5E645F]">
-                    Distância real
-                  </p>
-                  <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-[#1E5631]">
-                    {base.realKm.toFixed(1)} km
-                  </p>
-                </div>
-                <div className="border border-[#C8C1B1] bg-[#FAF8F3] p-3 text-center">
-                  <p className="font-mono text-[10px] uppercase text-[#5E645F]">
-                    Desnível
-                  </p>
-                  <p className="mt-0.5 font-mono text-sm font-bold tabular-nums">
-                    {base.totalGain} m
-                  </p>
-                </div>
-                <div className="border border-[#C8C1B1] bg-[#FAF8F3] p-3 text-center">
-                  <p className="font-mono text-[10px] uppercase text-[#5E645F]">
-                    Subtotal
-                  </p>
-                  <p className="mt-0.5 font-mono text-sm font-bold tabular-nums">
-                    {base.subtotalEur + fixedCost} €
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="min-w-0 space-y-4 lg:col-span-5">
-              <div className="border border-[#C8C1B1] bg-[#FAF8F3] p-4 sm:p-5">
-                <h2 className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#1C2321]">
-                  Segmentos do itinerário
-                </h2>
-                <p className="mt-2 text-xs text-[#4B534E]">
-                  {REGION_RULES[selectedRegion.id].text}.
-                </p>
-                <div className="mt-3 grid grid-cols-2 gap-1.5" role="group" aria-label="Transporte">
-                  {transports.map((t, i) => (
-                    <button
-                      key={t.label}
-                      type="button"
-                      aria-pressed={transport === t}
-                      onClick={() => setTransportIndex(i)}
-                      className={`border p-2 text-left font-mono text-[11px] ${
-                        transport === t
-                          ? "border-[#1E5631] bg-[#EBF2EC]"
-                          : "border-[#C8C1B1] hover:border-[#1C2321]"
-                      }`}
-                    >
-                      <span className="block font-bold">{t.label}</span>
-                      {t.perDayEur} €/dia · até {t.maxStopsPerDay} paragens/dia
-                    </button>
-                  ))}
-                </div>
-                <div className="mt-3 flex gap-1.5" role="group" aria-label="Dia a planear">
-                  {byDay.map((list, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      aria-pressed={currentDay === i + 1}
-                      onClick={() => setCurrentDay(i + 1)}
-                      className={`flex-1 border py-2 font-mono text-[11px] font-bold ${
-                        currentDay === i + 1
-                          ? "border-[#1C2321] bg-[#1C2321] text-[#FAF8F3]"
-                          : "border-[#C8C1B1]"
-                      }`}
-                    >
-                      Dia {i + 1} ({list.length})
-                    </button>
-                  ))}
-                </div>
-                <div className="mt-3 space-y-2">
-                  {scaledSegments.map((s) => {
-                    const active = selectedIds.includes(s.id);
-                    const idx = orderedIds.indexOf(s.id);
-                    return (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => toggleSegment(s.id)}
-                        className={`flex w-full items-start gap-3 border p-3 text-left transition ${
-                          active
-                            ? "border-[#1E5631] bg-[#EBF2EC]"
-                            : "border-[#D6D0C2] bg-[#FAF8F3] hover:border-[#1C2321]"
-                        }`}
-                      >
-                        <span
-                          className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center font-mono text-[11px] font-bold ${
-                            active
-                              ? "bg-[#1E5631] text-[#FAF8F3]"
-                              : "border border-[#C8C1B1] text-[#5E645F]"
-                          }`}
-                        >
-                          {active ? (
-                            idx + 1
-                          ) : (
-                            <Check className="h-3.5 w-3.5 opacity-0" />
-                          )}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-bold text-[#1C2321]">
-                            {s.title}
-                            {active && ` · Dia ${dayOf[s.id]}`}
-                          </p>
-                          <p className="mt-0.5 font-mono text-[10px] text-[#5E645F]">
-                            {s.altitudeMeters} m · {s.straightLineKm} /{" "}
-                            {s.actualDistanceKm} km · {s.durationHours} h ·{" "}
-                            {s.baseCostEur} €
-                          </p>
-                          {!s.mobilityFriendly && (
-                            <p className="mt-1 font-mono text-[10px] font-bold text-[#9E3B2B]">
-                              Acesso exigente (mobilidade reduzida)
-                            </p>
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {baseWarnings.length > 0 && (
-                  <div className="mt-4 space-y-1.5 border border-[#B4652A]/50 bg-[#B4652A]/10 p-3 text-xs text-[#6B3A13]">
-                    {baseWarnings.map((w) => (
-                      <p key={w} className="flex items-start gap-1.5">
-                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                        <span>{w}</span>
-                      </p>
-                    ))}
-                  </div>
-                )}
-
-                <button
-                  type="button"
-                  disabled={selectedIds.length === 0}
-                  onClick={() => setPhase("incident")}
-                  className="mt-4 inline-flex w-full items-center justify-between border border-[#1E5631] bg-[#1E5631] px-5 py-3.5 font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#FAF8F3] transition hover:border-[#1C2321] hover:bg-[#1C2321] disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <span>Submeter roteiro</span>
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          </section>
+          <PlanningBoard
+            regionId={selectedRegion.id}
+            regionName={selectedRegion.name}
+            rule={REGION_RULES[selectedRegion.id].text}
+            clientName={client.name}
+            segments={scaledSegments}
+            byDay={byDay}
+            currentDay={currentDay}
+            onDay={setCurrentDay}
+            onToggle={toggleSegment}
+            transports={transports}
+            transport={transport}
+            onTransport={setTransportIndex}
+            stats={[
+              ["Percurso estimado", `${byDay.reduce((t, l) => t + routeKm(l), 0)} km`],
+              ["Desnível", `${base.totalGain} m`],
+              ["Paragens", `${selectedSegments.length}`],
+              ["Horas de visita", `${selectedSegments.reduce((t, x) => t + x.durationHours, 0)} h`],
+            ]}
+            restrictions={client.restrictions}
+            costs={{ transport: transportCost, lodging: lodgingCost, visits: base.subtotalEur, cap: client.budgetCapEur }}
+            checks={[
+              ["Dentro do orçamento", base.subtotalEur + fixedCost <= client.budgetCapEur],
+              ["Regra da região cumprida", !challengeWarnings.some((w) => w.startsWith("Regra da região"))],
+              ["Todos os dias com paragens", byDay.every((l) => l.length > 0)],
+              ["Ritmo ajustado ao transporte e ao dia", byDay.every((l) => l.length <= transport.maxStopsPerDay && l.reduce((t, x) => t + x.durationHours, 0) <= 7)],
+              ...(client.restrictions.some((r) => /íngremes|automóveis|simples/i.test(r))
+                ? [["Acessos adequados ao cliente", selectedSegments.every((x) => x.mobilityFriendly)] as [string, boolean]]
+                : []),
+            ]}
+            onSwap={(a, b) =>
+              setSelectedIds((ids) => ids.map((id) => (id === a ? b : id === b ? a : id)))
+            }
+            warnings={baseWarnings}
+            onSubmit={() => setPhase("incident")}
+          />
         )}
 
         {phase === "incident" && (
@@ -1075,11 +812,40 @@ export function RoteiroStage() {
                 </label>
               </div>
 
+              <label className="mt-4 block text-xs font-bold">
+                O que deixaste de fora, e porquê?
+                <textarea
+                  rows={3}
+                  value={leftOut}
+                  onChange={(e) => setLeftOut(e.target.value)}
+                  placeholder="Uma paragem que rejeitaste e a razão..."
+                  className="mt-1 block w-full border border-[#C8C1B1] bg-white p-3 text-sm font-normal"
+                />
+              </label>
+
+              <ul className="mt-4 space-y-1 text-xs" aria-live="polite">
+                {(
+                  [
+                    ["Justificação geográfica", geographyNote],
+                    ["Justificação turística", tourismNote],
+                    ["O que ficou de fora", leftOut],
+                  ] as const
+                ).map(([label, text]) => {
+                  const missing = 15 - text.trim().length;
+                  return (
+                    <li key={label} className={missing > 0 ? "text-[#8B4B1B]" : "font-semibold text-[#1E5631]"}>
+                      {missing > 0 ? `${label}: faltam ${missing} caracteres` : `✓ ${label}`}
+                    </li>
+                  );
+                })}
+              </ul>
+
               <button
                 type="button"
                 disabled={
                   geographyNote.trim().length < 15 ||
-                  tourismNote.trim().length < 15
+                  tourismNote.trim().length < 15 ||
+                  leftOut.trim().length < 15
                 }
                 onClick={() => setPhase("delivery")}
                 className="mt-6 inline-flex w-full items-center justify-between border border-[#1C2321] bg-[#1C2321] px-5 py-3.5 font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#FAF8F3] transition hover:border-[#1E5631] hover:bg-[#1E5631] disabled:cursor-not-allowed disabled:opacity-40"
@@ -1141,6 +907,23 @@ export function RoteiroStage() {
                   </div>
                 ))}
               </div>
+
+              <DeliveryExtras
+                code={missionCode(selectedRegion.id, clientIndex, activePax, client.days)}
+                regionId={selectedRegion.id}
+                regionName={selectedRegion.name}
+                clientName={client.name}
+                pax={activePax}
+                total={proposal.estimatedTotalEur}
+                cap={client.budgetCapEur}
+                byDay={byDay}
+                transport={transport.label}
+                planB={chosenOption?.label ?? "-"}
+                solved={chosenOption?.resolvesIncident ?? false}
+                needsAccess={client.restrictions.some((r) => /íngremes|automóveis|simples/i.test(r))}
+                ruleBroken={challengeWarnings.some((w) => w.startsWith("Regra da região"))}
+                notes={[["Relevo", geographyNote], ["Cliente", tourismNote], ["Ficou de fora", leftOut]]}
+              />
 
               <div className="mt-5 border border-[#C8C1B1] bg-[#EFECE4] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">

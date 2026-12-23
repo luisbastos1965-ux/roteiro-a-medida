@@ -1,3 +1,4 @@
+import { routeKm } from "./geo";
 import type { RouteSegment } from "@/types/roteiro";
 
 export interface Transport {
@@ -43,7 +44,7 @@ export const REGION_RULES: Record<string, RegionRule> = {
   minho: { text: "Estradas sinuosas: no máximo 1 paragem de planalto por cada 2 dias", broken: (s, d) => count(s, "planalto") > Math.ceil(d / 2) },
   douro: { text: "Calor no fundo do vale: no máximo 1 paragem de vale por dia", broken: (s, d) => count(s, "vale") > d },
   "centro-litoral": { text: "Nortada no litoral: incluir uma paragem abrigada no interior", broken: (s) => count(s, "vale") === s.length },
-  alentejo: { text: "Grandes distâncias: no máximo 120 km por dia", broken: (s, d) => s.reduce((t, x) => t + x.actualDistanceKm, 0) > 120 * d },
+  alentejo: { text: "Grandes distâncias: no máximo 120 km por dia", broken: (s, d) => routeKm(s) > 120 * d },
   algarve: { text: "Além da praia: incluir uma paragem do Barrocal ou da serra", broken: (s) => count(s, "vale") === s.length },
 };
 
@@ -67,3 +68,7 @@ export function getChallengeWarnings(
     out.push("Duas viaturas em estrada de montanha: definir ponto de encontro e contacto entre condutores.");
   return out;
 }
+
+// Custos inevitáveis: alojamento e o transporte mais barato. Entram no orçamento do cliente.
+export const fixedBudget = (pax: number, days: number) =>
+  (days - 1) * pax * 35 + Math.min(...(GROUP_RULES[pax] ?? GROUP_RULES[2]).transports.map((t) => t.perDayEur)) * days;
