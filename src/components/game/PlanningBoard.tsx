@@ -174,8 +174,25 @@ export function PlanningBoard(p: Props) {
                   </g>
                 );
               })}
-              <path d={`M${x0 + 4 * u} ${y0 + h - 4 * u}h${km / 2.22}`} stroke="#1C2321" strokeWidth={0.8 * u} />
-              <text x={x0 + 4 * u} y={y0 + h - 6 * u} fontSize={2.6 * u} fill="#1C2321">{km} km</text>
+              <g className="pointer-events-none">
+                <line
+                  x1={x0 + 4 * u}
+                  y1={y0 + h - 4 * u}
+                  x2={x0 + 4 * u + Math.min(28 * u, km / 2.22)}
+                  y2={y0 + h - 4 * u}
+                  stroke="#1C2321"
+                  strokeWidth="2"
+                  vectorEffect="non-scaling-stroke"
+                />
+                <text
+                  x={x0 + 4 * u}
+                  y={y0 + h - 6.5 * u}
+                  fontSize={2.6 * u}
+                  fill="#1C2321"
+                >
+                  {km} km
+                </text>
+              </g>
             </svg>
               <style>{`@keyframes note-fade { 0%, 75% { opacity: 1 } 100% { opacity: 0 } }`}</style>
               <p role="status" className="pointer-events-none absolute left-2 top-2 max-w-[80%]">
